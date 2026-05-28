@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RABBIT — AI Content Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --border: #222222;
+    --orange: #ff6b1a;
+    --orange-dim: #cc5514;
+    --green: #39ff14;
+    --text: #f0f0f0;
+    --muted: #666666;
+    --radius: 12px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    padding: 0 0 60px;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo-icon {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+  }
+
+  .logo-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 4px;
+    color: var(--orange);
+    line-height: 1;
+  }
+
+  .logo-sub {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  /* MAIN CONTAINER */
+  main {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 32px 20px 0;
+  }
+
+  /* API KEY SECTION */
+  .api-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 28px;
+  }
+
+  .api-section summary {
+    cursor: pointer;
+    font-size: 0.8rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    user-select: none;
+    outline: none;
+  }
+
+  .api-section summary::marker { display: none; }
+  .api-section summary::-webkit-details-marker { display: none; }
+
+  .api-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    flex-shrink: 0;
+    transition: background 0.2s;
+  }
+
+  .api-status-dot.active { background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+  details[open] .api-section-body { display: block; }
+  .api-section-body { display: none; margin-top: 16px; }
+
+  .field-label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  .api-input-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  input[type="password"], input[type="text"], textarea {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    padding: 12px 14px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type="password"]:focus,
+  input[type="text"]:focus,
+  textarea:focus {
+    border-color: var(--orange);
+  }
+
+  .btn {
+    background: var(--orange);
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    padding: 12px 20px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, transform 0.1s;
+    letter-spacing: 0.5px;
+  }
+
+  .btn:hover { background: #ff8040; }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; transform: none; }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.78rem;
+    padding: 6px 12px;
+  }
+
+  .btn-ghost:hover { border-color: var(--orange); color: var(--orange); background: transparent; }
+
+  /* STEP INDICATOR */
+  .step-indicator {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-bottom: 28px;
+  }
+
+  .step-dot {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--muted);
+    flex-shrink: 0;
+    transition: all 0.3s;
+  }
+
+  .step-dot.active { border-color: var(--orange); color: var(--orange); }
+  .step-dot.done { border-color: var(--green); background: var(--green); color: #000; }
+
+  .step-line {
+    flex: 1;
+    height: 2px;
+    background: var(--border);
+    transition: background 0.3s;
+  }
+
+  .step-line.done { background: var(--green); }
+
+  /* INPUT SECTION */
+  .input-section { margin-bottom: 28px; }
+
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 2px;
+    color: var(--orange);
+    margin-bottom: 6px;
+  }
+
+  .section-desc {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 16px;
+    line-height: 1.5;
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 80px;
+    line-height: 1.5;
+  }
+
+  .generate-btn {
+    width: 100%;
+    padding: 16px;
+    font-size: 1rem;
+    border-radius: var(--radius);
+    letter-spacing: 2px;
+    margin-top: 14px;
+    font-family: 'Bebas Neue', sans-serif;
+  }
+
+  /* LOADING */
+  .loading-state {
+    display: none;
+    text-align: center;
+    padding: 48px 0;
+  }
+
+  .loading-state.visible { display: block; }
+
+  .spinner {
+    width: 48px;
+    height: 48px;
+    border: 3px solid var(--border);
+    border-top-color: var(--orange);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 20px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem;
+    letter-spacing: 3px;
+    color: var(--muted);
+  }
+
+  .loading-dots::after {
+    content: '';
+    animation: dots 1.5s steps(4, end) infinite;
+  }
+
+  @keyframes dots {
+    0%   { content: ''; }
+    25%  { content: '.'; }
+    50%  { content: '..'; }
+    75%  { content: '...'; }
+    100% { content: ''; }
+  }
+
+  /* ERROR */
+  .error-box {
+    display: none;
+    background: rgba(255, 50, 50, 0.08);
+    border: 1px solid rgba(255, 50, 50, 0.3);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    font-size: 0.85rem;
+    color: #ff6060;
+    line-height: 1.5;
+  }
+
+  .error-box.visible { display: block; }
+
+  /* CARDS */
+  .cards-section { display: none; }
+  .cards-section.visible { display: block; }
+
+  .cards-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .cards-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .card:hover { border-color: #333; }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .card-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--orange);
+  }
+
+  .card-icon { font-size: 1.1rem; }
+
+  .card-dest {
+    font-size: 0.68rem;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+  }
+
+  .card-body {
+    padding: 16px 18px;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: #d0d0d0;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .card-footer {
+    padding: 10px 18px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .copy-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .copy-btn:hover { border-color: var(--orange); color: var(--orange); }
+  .copy-btn.copied { border-color: var(--green); color: var(--green); }
+
+  /* CHECKLIST */
+  .checklist-section {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 32px;
+  }
+
+  .checklist-section.visible { display: block; }
+
+  .checklist-header {
+    padding: 16px 20px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .checklist-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem;
+    letter-spacing: 2px;
+    color: var(--text);
+  }
+
+  .checklist-subtitle {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 2px;
+    letter-spacing: 0.5px;
+  }
+
+  .checklist-body { padding: 8px 0; }
+
+  .checklist-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 12px 20px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .checklist-item:last-child { border-bottom: none; }
+  .checklist-item:hover { background: var(--surface2); }
+
+  .checklist-item input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    accent-color: var(--orange);
+    cursor: pointer;
+    margin-top: 1px;
+  }
+
+  .checklist-item-text {
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: #b0b0b0;
+    transition: color 0.2s;
+  }
+
+  .checklist-item.checked .checklist-item-text {
+    color: var(--muted);
+    text-decoration: line-through;
+  }
+
+  .checklist-item .step-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.95rem;
+    color: var(--orange);
+    min-width: 20px;
+  }
+
+  /* DONE BANNER */
+  .done-banner {
+    display: none;
+    background: linear-gradient(135deg, rgba(57,255,20,0.08), rgba(57,255,20,0.03));
+    border: 1px solid rgba(57,255,20,0.3);
+    border-radius: var(--radius);
+    padding: 24px;
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  .done-banner.visible { display: block; }
+
+  .done-banner-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem;
+    letter-spacing: 4px;
+    color: var(--green);
+  }
+
+  .done-banner-sub {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 28px 20px;
+    margin-top: 40px;
+  }
+
+  .footer-inner {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  .footer-title {
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .footer-link {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.8rem;
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .footer-link:hover { border-color: var(--orange); color: var(--orange); }
+
+  /* PROGRESS BAR */
+  .progress-bar {
+    height: 2px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-top: 10px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--orange);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  /* RESET BTN */
+  .reset-section {
+    display: none;
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  .reset-section.visible { display: block; }
+
+  /* RESPONSIVE */
+  @media (max-width: 480px) {
+    header { padding: 16px; }
+    .logo-text { font-size: 1.6rem; }
+    main { padding: 24px 16px 0; }
+    .generate-btn { font-size: 0.9rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <svg class="logo-icon" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="20" cy="26" rx="11" ry="9" fill="#ff6b1a" opacity="0.15"/>
+    <ellipse cx="20" cy="25" rx="9" ry="7" fill="#ff6b1a" opacity="0.6"/>
+    <!-- ears -->
+    <ellipse cx="14" cy="12" rx="3.5" ry="7" fill="#ff6b1a"/>
+    <ellipse cx="26" cy="12" rx="3.5" ry="7" fill="#ff6b1a"/>
+    <ellipse cx="14" cy="12" rx="2" ry="5.5" fill="#cc5514"/>
+    <ellipse cx="26" cy="12" rx="2" ry="5.5" fill="#cc5514"/>
+    <!-- head -->
+    <ellipse cx="20" cy="24" rx="9" ry="8" fill="#ff6b1a"/>
+    <!-- eyes -->
+    <circle cx="16.5" cy="22" r="1.5" fill="#0a0a0a"/>
+    <circle cx="23.5" cy="22" r="1.5" fill="#0a0a0a"/>
+    <circle cx="17" cy="21.5" r="0.5" fill="white"/>
+    <circle cx="24" cy="21.5" r="0.5" fill="white"/>
+    <!-- nose -->
+    <ellipse cx="20" cy="25.5" rx="1.2" ry="0.8" fill="#cc5514"/>
+    <!-- whiskers -->
+    <line x1="11" y1="25" x2="17" y2="25.5" stroke="#0a0a0a" stroke-width="0.7"/>
+    <line x1="23" y1="25.5" x2="29" y2="25" stroke="#0a0a0a" stroke-width="0.7"/>
+  </svg>
+  <div>
+    <div class="logo-text">RABBIT</div>
+    <div class="logo-sub">AI Content Generator</div>
+  </div>
+</header>
+
+<main>
+
+  <!-- API KEY -->
+  <details class="api-section" id="apiDetails">
+    <summary>
+      <span class="api-status-dot" id="apiDot"></span>
+      API Key do Claude
+    </summary>
+    <div class="api-section-body">
+      <label class="field-label" for="apiKeyInput">Cole sua chave da Anthropic</label>
+      <div class="api-input-row">
+        <input type="password" id="apiKeyInput" placeholder="sk-ant-api03-..." autocomplete="off">
+        <button class="btn" onclick="saveApiKey()">Salvar</button>
+      </div>
+      <p style="font-size:0.72rem;color:var(--muted);margin-top:10px;line-height:1.5;">
+        A chave fica salva só no seu dispositivo (localStorage).
+        <a href="https://console.anthropic.com" target="_blank" style="color:var(--orange);text-decoration:none;">Obter chave →</a>
+      </p>
+    </div>
+  </details>
+
+  <!-- STEP INDICATOR -->
+  <div class="step-indicator" id="stepIndicator">
+    <div class="step-dot active" id="step1dot">1</div>
+    <div class="step-line" id="line1"></div>
+    <div class="step-dot" id="step2dot">2</div>
+    <div class="step-line" id="line2"></div>
+    <div class="step-dot" id="step3dot">3</div>
+    <div class="step-line" id="line3"></div>
+    <div class="step-dot" id="step4dot">4</div>
+  </div>
+
+  <!-- STEP 1: INPUT -->
+  <div class="input-section">
+    <div class="section-title">Qual é o tema?</div>
+    <p class="section-desc">Descreva o assunto do vídeo. Quanto mais específico, melhor o conteúdo gerado.</p>
+    <textarea
+      id="themeInput"
+      placeholder="Ex: Por que coelho é melhor que frango pra academia..."
+      rows="3"
+    ></textarea>
+    <button class="btn generate-btn" id="generateBtn" onclick="generate()">
+      GERAR CONTEÚDO
+    </button>
+  </div>
+
+  <!-- LOADING -->
+  <div class="loading-state" id="loadingState">
+    <div class="spinner"></div>
+    <div class="loading-text">Gerando seu conteúdo<span class="loading-dots"></span></div>
+    <p style="font-size:0.75rem;color:var(--muted);margin-top:8px;">Claude está criando hooks, roteiro e prompts de imagem</p>
+  </div>
+
+  <!-- ERROR -->
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- STEP 3: CARDS -->
+  <div class="cards-section" id="cardsSection">
+    <div class="cards-header">
+      <div class="section-title" style="margin:0;">Seu conteúdo</div>
+      <button class="btn btn-ghost" onclick="resetAll()">← Novo tema</button>
+    </div>
+    <div class="cards-grid" id="cardsGrid"></div>
+  </div>
+
+  <!-- STEP 4: CHECKLIST -->
+  <div class="checklist-section" id="checklistSection">
+    <div class="checklist-header">
+      <div class="checklist-title">Pipeline de Produção</div>
+      <div class="checklist-subtitle">Siga os passos para publicar seu vídeo</div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+    <div class="checklist-body" id="checklistBody"></div>
+  </div>
+
+  <!-- DONE BANNER -->
+  <div class="done-banner" id="doneBanner">
+    <div class="done-banner-text">🐇 Vídeo Pronto! Vai Viralizar.</div>
+    <div class="done-banner-sub">Agora é só postar e acompanhar os resultados.</div>
+  </div>
+
+  <!-- RESET -->
+  <div class="reset-section" id="resetSection">
+    <button class="btn" style="padding:14px 32px;font-size:0.85rem;letter-spacing:2px;" onclick="resetAll()">
+      GERAR NOVO VÍDEO
+    </button>
+  </div>
+
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-title">Ferramentas para produção</div>
+    <div class="footer-links">
+      <a class="footer-link" href="https://elevenlabs.io" target="_blank">🎙️ ElevenLabs</a>
+      <a class="footer-link" href="https://leonardo.ai" target="_blank">🎨 Leonardo AI</a>
+      <a class="footer-link" href="https://www.capcut.com/pt-br" target="_blank">✂️ CapCut Web</a>
+      <a class="footer-link" href="https://console.anthropic.com" target="_blank">🔑 Anthropic Keys</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const CARDS_CONFIG = [
+    { key: 'hook',             icon: '🎣', label: 'Hook',               dest: 'Falar nos primeiros 3s' },
+    { key: 'roteiro',          icon: '🎙️', label: 'Roteiro Completo',   dest: 'Colar no ElevenLabs' },
+    { key: 'cta',              icon: '📢', label: 'CTA',                dest: 'Final do roteiro' },
+    { key: 'legenda',          icon: '📝', label: 'Legenda do Post',    dest: 'Colar ao postar' },
+    { key: 'prompt_imagem',    icon: '🎨', label: 'Prompt Personagem',  dest: 'Leonardo AI' },
+    { key: 'prompt_thumbnail', icon: '🖼️', label: 'Prompt Thumbnail',   dest: 'Leonardo AI' },
+    { key: 'titulo_video',     icon: '🏷️', label: 'Título do Vídeo',    dest: 'Nome do arquivo/post' },
+  ];
+
+  const CHECKLIST_ITEMS = [
+    'Copiei o roteiro → ElevenLabs → gerei o áudio',
+    'Copiei o prompt do personagem → Leonardo AI → gerei as imagens',
+    'Copiei o prompt da thumbnail → Leonardo AI → gerei a thumbnail',
+    'Abri o CapCut Web → importei áudio + imagens',
+    'Adicionei legendas automáticas no CapCut',
+    'Exportei o vídeo',
+    'Postei com a legenda gerada',
+  ];
+
+  // --- Init ---
+  function init() {
+    const saved = localStorage.getItem('rabbit_api_key');
+    if (saved) {
+      document.getElementById('apiKeyInput').value = saved;
+      updateApiDot(true);
+    }
+  }
+
+  function saveApiKey() {
+    const val = document.getElementById('apiKeyInput').value.trim();
+    if (!val) return;
+    localStorage.setItem('rabbit_api_key', val);
+    updateApiDot(true);
+    document.getElementById('apiDetails').removeAttribute('open');
+    showToast('Chave salva!');
+  }
+
+  function updateApiDot(active) {
+    const dot = document.getElementById('apiDot');
+    dot.classList.toggle('active', active);
+  }
+
+  function showToast(msg) {
+    const t = document.createElement('div');
+    t.textContent = msg;
+    Object.assign(t.style, {
+      position: 'fixed', bottom: '24px', left: '50%', transform: 'translateX(-50%)',
+      background: '#222', color: '#fff', padding: '10px 20px', borderRadius: '8px',
+      fontSize: '0.82rem', zIndex: '9999', letterSpacing: '0.5px',
+      border: '1px solid #333', opacity: '1', transition: 'opacity 0.4s'
+    });
+    document.body.appendChild(t);
+    setTimeout(() => { t.style.opacity = '0'; }, 1600);
+    setTimeout(() => t.remove(), 2100);
+  }
+
+  // --- Steps ---
+  function setStep(n) {
+    for (let i = 1; i <= 4; i++) {
+      const dot = document.getElementById(`step${i}dot`);
+      dot.className = 'step-dot' + (i < n ? ' done' : i === n ? ' active' : '');
+      if (i < 4) {
+        const line = document.getElementById(`line${i}`);
+        line.className = 'step-line' + (i < n ? ' done' : '');
+      }
+    }
+  }
+
+  // --- Generate ---
+  async function generate() {
+    const apiKey = localStorage.getItem('rabbit_api_key') || document.getElementById('apiKeyInput').value.trim();
+    const theme = document.getElementById('themeInput').value.trim();
+
+    if (!apiKey) {
+      showError('Cole sua API key do Claude antes de gerar. Clique em "API Key do Claude" no topo.');
+      document.getElementById('apiDetails').setAttribute('open', '');
+      return;
+    }
+    if (!theme) {
+      document.getElementById('themeInput').focus();
+      showError('Escreva o tema do vídeo antes de gerar.');
+      return;
+    }
+
+    hideError();
+    setLoading(true);
+    setStep(2);
+
+    const systemPrompt = `Você é um estrategista de conteúdo viral especializado em Gen Z brasileiro e mercado fitness.
+Você cria conteúdo para a marca Rabbit — snack proteico de coelho, posicionado como proteína magra, acessível e fitness.
+Tom: direto, sem frescura, com personalidade. Não corporativo. Gen Z autêntico.
+Sempre responda SOMENTE em JSON válido, sem markdown, sem explicações fora do JSON.`;
+
+    const userPrompt = `Tema do vídeo: ${theme}
+
+Gere um pacote completo de conteúdo viral para TikTok/Reels sobre esse tema para a marca Rabbit.
+
+Responda SOMENTE com este JSON:
+{
+  "hook": "primeira frase do vídeo, máximo 8 segundos de fala, tem que parar o scroll",
+  "roteiro": "roteiro completo de 30-45 segundos em linguagem falada, coloquial, Gen Z brasileiro. Sem vírgulas artificiais. Como alguém falaria mesmo.",
+  "cta": "call to action final, máximo 5 segundos",
+  "legenda": "legenda para o post com emojis e hashtags relevantes fitness e Gen Z brasil",
+  "prompt_imagem": "prompt em inglês para gerar no Leonardo AI o personagem apresentador do vídeo. Estilo: personagem 3D animado, não humano realista, vibe fitness moderna. Descreva pose, expressão, ambiente, iluminação.",
+  "prompt_thumbnail": "prompt em inglês para gerar thumbnail chamativa no Leonardo AI para esse vídeo específico",
+  "titulo_video": "título curto e impactante para o vídeo"
+}`;
+
+    try {
+      const resp = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true',
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          system: systemPrompt,
+          messages: [{ role: 'user', content: userPrompt }]
+        })
+      });
+
+      if (!resp.ok) {
+        const errData = await resp.json().catch(() => ({}));
+        const msg = errData?.error?.message || `Erro HTTP ${resp.status}`;
+        throw new Error(msg);
+      }
+
+      const data = await resp.json();
+      const raw = data?.content?.[0]?.text || '';
+
+      let parsed;
+      try {
+        const cleaned = raw.replace(/```json\s*/gi, '').replace(/```\s*/gi, '').trim();
+        parsed = JSON.parse(cleaned);
+      } catch {
+        throw new Error('Resposta inválida da API. Tente novamente.');
+      }
+
+      setLoading(false);
+      renderCards(parsed);
+      renderChecklist();
+      setStep(3);
+
+    } catch (err) {
+      setLoading(false);
+      setStep(1);
+      showError('Erro ao gerar conteúdo: ' + err.message);
+    }
+  }
+
+  function setLoading(on) {
+    document.getElementById('loadingState').classList.toggle('visible', on);
+    document.getElementById('generateBtn').disabled = on;
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('errorBox');
+    box.textContent = msg;
+    box.classList.add('visible');
+  }
+
+  function hideError() {
+    document.getElementById('errorBox').classList.remove('visible');
+  }
+
+  // --- Cards ---
+  function renderCards(data) {
+    const grid = document.getElementById('cardsGrid');
+    grid.innerHTML = '';
+
+    CARDS_CONFIG.forEach(({ key, icon, label, dest }) => {
+      const val = data[key];
+      if (!val) return;
+
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="card-header">
+          <div class="card-title">
+            <span class="card-icon">${icon}</span>
+            ${label}
+          </div>
+          <span class="card-dest">${dest}</span>
+        </div>
+        <div class="card-body">${escapeHtml(val)}</div>
+        <div class="card-footer">
+          <button class="copy-btn" data-val="${escapeAttr(val)}" onclick="copyCard(this)">
+            <span>📋</span> Copiar
+          </button>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+
+    document.getElementById('cardsSection').classList.add('visible');
+  }
+
+  function copyCard(btn) {
+    const val = btn.getAttribute('data-val');
+    navigator.clipboard.writeText(val).then(() => {
+      btn.classList.add('copied');
+      btn.innerHTML = '<span>✓</span> Copiado!';
+      setTimeout(() => {
+        btn.classList.remove('copied');
+        btn.innerHTML = '<span>📋</span> Copiar';
+      }, 2000);
+    }).catch(() => {
+      const ta = document.createElement('textarea');
+      ta.value = val;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      btn.classList.add('copied');
+      btn.innerHTML = '<span>✓</span> Copiado!';
+      setTimeout(() => {
+        btn.classList.remove('copied');
+        btn.innerHTML = '<span>📋</span> Copiar';
+      }, 2000);
+    });
+  }
+
+  // --- Checklist ---
+  function renderChecklist() {
+    const body = document.getElementById('checklistBody');
+    body.innerHTML = '';
+
+    CHECKLIST_ITEMS.forEach((text, i) => {
+      const item = document.createElement('label');
+      item.className = 'checklist-item';
+      item.innerHTML = `
+        <input type="checkbox" onchange="updateChecklist()">
+        <span class="step-num">${String(i + 1).padStart(2, '0')}</span>
+        <span class="checklist-item-text">${text}</span>
+      `;
+      item.querySelector('input').addEventListener('change', function() {
+        item.classList.toggle('checked', this.checked);
+      });
+      body.appendChild(item);
+    });
+
+    document.getElementById('checklistSection').classList.add('visible');
+    document.getElementById('resetSection').classList.add('visible');
+    updateChecklist();
+    setStep(4);
+  }
+
+  function updateChecklist() {
+    const items = document.querySelectorAll('#checklistBody .checklist-item input[type="checkbox"]');
+    const total = items.length;
+    const checked = Array.from(items).filter(i => i.checked).length;
+    const pct = total ? (checked / total) * 100 : 0;
+    document.getElementById('progressFill').style.width = pct + '%';
+
+    const done = checked === total && total > 0;
+    document.getElementById('doneBanner').classList.toggle('visible', done);
+    if (done) {
+      document.getElementById('doneBanner').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+
+  // --- Reset ---
+  function resetAll() {
+    document.getElementById('themeInput').value = '';
+    document.getElementById('cardsSection').classList.remove('visible');
+    document.getElementById('checklistSection').classList.remove('visible');
+    document.getElementById('doneBanner').classList.remove('visible');
+    document.getElementById('resetSection').classList.remove('visible');
+    document.getElementById('cardsGrid').innerHTML = '';
+    document.getElementById('checklistBody').innerHTML = '';
+    hideError();
+    setStep(1);
+    document.getElementById('themeInput').focus();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // --- Utils ---
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function escapeAttr(str) {
+    return String(str).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  // Allow Enter in textarea with Ctrl/Cmd+Enter to submit
+  document.getElementById('themeInput').addEventListener('keydown', function(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') generate();
+  });
+
+  init();
+</script>
+</body>
+</html>
