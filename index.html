@@ -1,1008 +1,627 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RABBIT — AI Content Generator</title>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
-<style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-  :root {
-    --bg: #0a0a0a;
-    --surface: #111111;
-    --surface2: #1a1a1a;
-    --border: #222222;
-    --orange: #ff6b1a;
-    --orange-dim: #cc5514;
-    --green: #39ff14;
-    --text: #f0f0f0;
-    --muted: #666666;
-    --radius: 12px;
-  }
-
-  html { scroll-behavior: smooth; }
-
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'Syne', sans-serif;
-    min-height: 100vh;
-    padding: 0 0 60px;
-  }
-
-  /* HEADER */
-  header {
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    padding: 20px 24px;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    position: sticky;
-    top: 0;
-    z-index: 100;
-  }
-
-  .logo-icon {
-    width: 40px;
-    height: 40px;
-    flex-shrink: 0;
-  }
-
-  .logo-text {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 2rem;
-    letter-spacing: 4px;
-    color: var(--orange);
-    line-height: 1;
-  }
-
-  .logo-sub {
-    font-size: 0.65rem;
-    color: var(--muted);
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    margin-top: 2px;
-  }
-
-  /* MAIN CONTAINER */
-  main {
-    max-width: 680px;
-    margin: 0 auto;
-    padding: 32px 20px 0;
-  }
-
-  /* API KEY SECTION */
-  .api-section {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 20px;
-    margin-bottom: 28px;
-  }
-
-  .api-section summary {
-    cursor: pointer;
-    font-size: 0.8rem;
-    color: var(--muted);
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    user-select: none;
-    outline: none;
-  }
-
-  .api-section summary::marker { display: none; }
-  .api-section summary::-webkit-details-marker { display: none; }
-
-  .api-status-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--muted);
-    flex-shrink: 0;
-    transition: background 0.2s;
-  }
-
-  .api-status-dot.active { background: var(--green); box-shadow: 0 0 8px var(--green); }
-
-  details[open] .api-section-body { display: block; }
-  .api-section-body { display: none; margin-top: 16px; }
-
-  .field-label {
-    font-size: 0.75rem;
-    color: var(--muted);
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    margin-bottom: 8px;
-    display: block;
-  }
-
-  .api-input-row {
-    display: flex;
-    gap: 10px;
-  }
-
-  input[type="password"], input[type="text"], textarea {
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    color: var(--text);
-    font-family: 'Syne', sans-serif;
-    font-size: 0.9rem;
-    padding: 12px 14px;
-    width: 100%;
-    outline: none;
-    transition: border-color 0.2s;
-  }
-
-  input[type="password"]:focus,
-  input[type="text"]:focus,
-  textarea:focus {
-    border-color: var(--orange);
-  }
-
-  .btn {
-    background: var(--orange);
-    color: #000;
-    border: none;
-    border-radius: 8px;
-    font-family: 'Syne', sans-serif;
-    font-size: 0.85rem;
-    font-weight: 700;
-    padding: 12px 20px;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background 0.15s, transform 0.1s;
-    letter-spacing: 0.5px;
-  }
-
-  .btn:hover { background: #ff8040; }
-  .btn:active { transform: scale(0.97); }
-  .btn:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; transform: none; }
-
-  .btn-ghost {
-    background: transparent;
-    border: 1px solid var(--border);
-    color: var(--muted);
-    font-size: 0.78rem;
-    padding: 6px 12px;
-  }
-
-  .btn-ghost:hover { border-color: var(--orange); color: var(--orange); background: transparent; }
-
-  /* STEP INDICATOR */
-  .step-indicator {
-    display: flex;
-    align-items: center;
-    gap: 0;
-    margin-bottom: 28px;
-  }
-
-  .step-dot {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    border: 2px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: var(--muted);
-    flex-shrink: 0;
-    transition: all 0.3s;
-  }
-
-  .step-dot.active { border-color: var(--orange); color: var(--orange); }
-  .step-dot.done { border-color: var(--green); background: var(--green); color: #000; }
-
-  .step-line {
-    flex: 1;
-    height: 2px;
-    background: var(--border);
-    transition: background 0.3s;
-  }
-
-  .step-line.done { background: var(--green); }
-
-  /* INPUT SECTION */
-  .input-section { margin-bottom: 28px; }
-
-  .section-title {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 1.4rem;
-    letter-spacing: 2px;
-    color: var(--orange);
-    margin-bottom: 6px;
-  }
-
-  .section-desc {
-    font-size: 0.8rem;
-    color: var(--muted);
-    margin-bottom: 16px;
-    line-height: 1.5;
-  }
-
-  textarea {
-    resize: vertical;
-    min-height: 80px;
-    line-height: 1.5;
-  }
-
-  .generate-btn {
-    width: 100%;
-    padding: 16px;
-    font-size: 1rem;
-    border-radius: var(--radius);
-    letter-spacing: 2px;
-    margin-top: 14px;
-    font-family: 'Bebas Neue', sans-serif;
-  }
-
-  /* LOADING */
-  .loading-state {
-    display: none;
-    text-align: center;
-    padding: 48px 0;
-  }
-
-  .loading-state.visible { display: block; }
-
-  .spinner {
-    width: 48px;
-    height: 48px;
-    border: 3px solid var(--border);
-    border-top-color: var(--orange);
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-    margin: 0 auto 20px;
-  }
-
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  .loading-text {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 1.2rem;
-    letter-spacing: 3px;
-    color: var(--muted);
-  }
-
-  .loading-dots::after {
-    content: '';
-    animation: dots 1.5s steps(4, end) infinite;
-  }
-
-  @keyframes dots {
-    0%   { content: ''; }
-    25%  { content: '.'; }
-    50%  { content: '..'; }
-    75%  { content: '...'; }
-    100% { content: ''; }
-  }
-
-  /* ERROR */
-  .error-box {
-    display: none;
-    background: rgba(255, 50, 50, 0.08);
-    border: 1px solid rgba(255, 50, 50, 0.3);
-    border-radius: var(--radius);
-    padding: 16px 20px;
-    margin-bottom: 24px;
-    font-size: 0.85rem;
-    color: #ff6060;
-    line-height: 1.5;
-  }
-
-  .error-box.visible { display: block; }
-
-  /* CARDS */
-  .cards-section { display: none; }
-  .cards-section.visible { display: block; }
-
-  .cards-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 20px;
-  }
-
-  .cards-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    margin-bottom: 32px;
-  }
-
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    overflow: hidden;
-    transition: border-color 0.2s;
-  }
-
-  .card:hover { border-color: #333; }
-
-  .card-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 18px;
-    border-bottom: 1px solid var(--border);
-    background: var(--surface2);
-  }
-
-  .card-title {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    color: var(--orange);
-  }
-
-  .card-icon { font-size: 1.1rem; }
-
-  .card-dest {
-    font-size: 0.68rem;
-    color: var(--muted);
-    letter-spacing: 0.5px;
-  }
-
-  .card-body {
-    padding: 16px 18px;
-    font-size: 0.9rem;
-    line-height: 1.7;
-    color: #d0d0d0;
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
-
-  .card-footer {
-    padding: 10px 18px;
-    border-top: 1px solid var(--border);
-    display: flex;
-    justify-content: flex-end;
-  }
-
-  .copy-btn {
-    background: transparent;
-    border: 1px solid var(--border);
-    color: var(--muted);
-    border-radius: 6px;
-    padding: 6px 14px;
-    font-family: 'Syne', sans-serif;
-    font-size: 0.75rem;
-    font-weight: 600;
-    cursor: pointer;
-    letter-spacing: 0.5px;
-    transition: all 0.15s;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .copy-btn:hover { border-color: var(--orange); color: var(--orange); }
-  .copy-btn.copied { border-color: var(--green); color: var(--green); }
-
-  /* CHECKLIST */
-  .checklist-section {
-    display: none;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    overflow: hidden;
-    margin-bottom: 32px;
-  }
-
-  .checklist-section.visible { display: block; }
-
-  .checklist-header {
-    padding: 16px 20px;
-    background: var(--surface2);
-    border-bottom: 1px solid var(--border);
-  }
-
-  .checklist-title {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 1.2rem;
-    letter-spacing: 2px;
-    color: var(--text);
-  }
-
-  .checklist-subtitle {
-    font-size: 0.72rem;
-    color: var(--muted);
-    margin-top: 2px;
-    letter-spacing: 0.5px;
-  }
-
-  .checklist-body { padding: 8px 0; }
-
-  .checklist-item {
-    display: flex;
-    align-items: flex-start;
-    gap: 14px;
-    padding: 12px 20px;
-    cursor: pointer;
-    transition: background 0.15s;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .checklist-item:last-child { border-bottom: none; }
-  .checklist-item:hover { background: var(--surface2); }
-
-  .checklist-item input[type="checkbox"] {
-    width: 20px;
-    height: 20px;
-    min-width: 20px;
-    accent-color: var(--orange);
-    cursor: pointer;
-    margin-top: 1px;
-  }
-
-  .checklist-item-text {
-    font-size: 0.88rem;
-    line-height: 1.5;
-    color: #b0b0b0;
-    transition: color 0.2s;
-  }
-
-  .checklist-item.checked .checklist-item-text {
-    color: var(--muted);
-    text-decoration: line-through;
-  }
-
-  .checklist-item .step-num {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 0.95rem;
-    color: var(--orange);
-    min-width: 20px;
-  }
-
-  /* DONE BANNER */
-  .done-banner {
-    display: none;
-    background: linear-gradient(135deg, rgba(57,255,20,0.08), rgba(57,255,20,0.03));
-    border: 1px solid rgba(57,255,20,0.3);
-    border-radius: var(--radius);
-    padding: 24px;
-    text-align: center;
-    margin-bottom: 32px;
-  }
-
-  .done-banner.visible { display: block; }
-
-  .done-banner-text {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 1.8rem;
-    letter-spacing: 4px;
-    color: var(--green);
-  }
-
-  .done-banner-sub {
-    font-size: 0.8rem;
-    color: var(--muted);
-    margin-top: 6px;
-  }
-
-  /* FOOTER */
-  footer {
-    border-top: 1px solid var(--border);
-    padding: 28px 20px;
-    margin-top: 40px;
-  }
-
-  .footer-inner {
-    max-width: 680px;
-    margin: 0 auto;
-  }
-
-  .footer-title {
-    font-size: 0.7rem;
-    color: var(--muted);
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    margin-bottom: 14px;
-  }
-
-  .footer-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-
-  .footer-link {
-    color: var(--muted);
-    text-decoration: none;
-    font-size: 0.8rem;
-    padding: 6px 14px;
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    transition: all 0.15s;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .footer-link:hover { border-color: var(--orange); color: var(--orange); }
-
-  /* PROGRESS BAR */
-  .progress-bar {
-    height: 2px;
-    background: var(--border);
-    border-radius: 2px;
-    margin-top: 10px;
-    overflow: hidden;
-  }
-
-  .progress-fill {
-    height: 100%;
-    background: var(--orange);
-    border-radius: 2px;
-    transition: width 0.4s ease;
-    width: 0%;
-  }
-
-  /* RESET BTN */
-  .reset-section {
-    display: none;
-    text-align: center;
-    margin-bottom: 28px;
-  }
-
-  .reset-section.visible { display: block; }
-
-  /* RESPONSIVE */
-  @media (max-width: 480px) {
-    header { padding: 16px; }
-    .logo-text { font-size: 1.6rem; }
-    main { padding: 24px 16px 0; }
-    .generate-btn { font-size: 0.9rem; }
-  }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quécia Reis — Pré-Candidata</title>
+  <link rel="stylesheet" href="styles/main.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,700;0,800;0,900;1,800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 </head>
 <body>
 
-<header>
-  <svg class="logo-icon" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <ellipse cx="20" cy="26" rx="11" ry="9" fill="#ff6b1a" opacity="0.15"/>
-    <ellipse cx="20" cy="25" rx="9" ry="7" fill="#ff6b1a" opacity="0.6"/>
-    <!-- ears -->
-    <ellipse cx="14" cy="12" rx="3.5" ry="7" fill="#ff6b1a"/>
-    <ellipse cx="26" cy="12" rx="3.5" ry="7" fill="#ff6b1a"/>
-    <ellipse cx="14" cy="12" rx="2" ry="5.5" fill="#cc5514"/>
-    <ellipse cx="26" cy="12" rx="2" ry="5.5" fill="#cc5514"/>
-    <!-- head -->
-    <ellipse cx="20" cy="24" rx="9" ry="8" fill="#ff6b1a"/>
-    <!-- eyes -->
-    <circle cx="16.5" cy="22" r="1.5" fill="#0a0a0a"/>
-    <circle cx="23.5" cy="22" r="1.5" fill="#0a0a0a"/>
-    <circle cx="17" cy="21.5" r="0.5" fill="white"/>
-    <circle cx="24" cy="21.5" r="0.5" fill="white"/>
-    <!-- nose -->
-    <ellipse cx="20" cy="25.5" rx="1.2" ry="0.8" fill="#cc5514"/>
-    <!-- whiskers -->
-    <line x1="11" y1="25" x2="17" y2="25.5" stroke="#0a0a0a" stroke-width="0.7"/>
-    <line x1="23" y1="25.5" x2="29" y2="25" stroke="#0a0a0a" stroke-width="0.7"/>
-  </svg>
-  <div>
-    <div class="logo-text">RABBIT</div>
-    <div class="logo-sub">AI Content Generator</div>
-  </div>
-</header>
+  <!-- NAV -->
+  <nav class="nav" id="nav">
+    <div class="nav__inner container">
+      <a href="#hero" class="nav__logo nav__logo--text">QUÉCIA REIS</a>
+      <ul class="nav__links">
+        <li><a href="#sobre">Sobre</a></li>
+        <li><a href="#dupla">A Dupla</a></li>
+        <li><a href="#realizacoes">Realizações</a></li>
+        <li><a href="#propostas">Propostas</a></li>
+        <li><a href="#doacoes">Doações</a></li>
+        <li><a href="#" id="nav-manifesto-btn" role="button">Manifesto</a></li>
+        <li><a href="#participar" class="nav__cta">Participar</a></li>
+      </ul>
+      <button class="nav__burger" id="burger" aria-label="Abrir menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
 
-<main>
-
-  <!-- API KEY -->
-  <details class="api-section" id="apiDetails">
-    <summary>
-      <span class="api-status-dot" id="apiDot"></span>
-      API Key do Claude
-    </summary>
-    <div class="api-section-body">
-      <label class="field-label" for="apiKeyInput">Cole sua chave da Anthropic</label>
-      <div class="api-input-row">
-        <input type="password" id="apiKeyInput" placeholder="sk-ant-api03-..." autocomplete="off">
-        <button class="btn" onclick="saveApiKey()">Salvar</button>
+  <!-- HERO -->
+  <section class="hero" id="hero">
+    <div class="container hero__inner">
+      <div class="hero__content">
+        <div class="hero__tags">
+          <span>PRÉ-CANDIDATA</span>
+          <span class="tag-yellow">DEPUTADA FEDERAL</span>
+        </div>
+        <div class="hero__name">
+          <h1 class="hero__name-text">QUÉCIA<br />REIS</h1>
+        </div>
+        <p class="hero__tagline">[Slogan da candidata aqui]. <strong>Missão 1414</strong> — rumo à Câmara Federal para fazer por São Paulo o que já provamos que funciona.</p>
+        <div class="hero__actions">
+          <a href="#participar" class="btn btn--yellow">Quero Participar <span class="arrow">↗</span></a>
+          <a href="#sobre" class="btn btn--outline">Conheça a Trajetória</a>
+        </div>
       </div>
-      <p style="font-size:0.72rem;color:var(--muted);margin-top:10px;line-height:1.5;">
-        A chave fica salva só no seu dispositivo (localStorage).
-        <a href="https://console.anthropic.com" target="_blank" style="color:var(--orange);text-decoration:none;">Obter chave →</a>
-      </p>
+      <div class="hero__photo-wrap">
+        <div class="hero__photo-accent"></div>
+        <img src="assets/queciareisa-hero.jpg" alt="Quécia Reis" class="hero__photo" loading="lazy" />
+        <div class="hero__photo-badge">Pré-candidata a<br /><strong>Deputada Federal</strong></div>
+      </div>
     </div>
-  </details>
-
-  <!-- STEP INDICATOR -->
-  <div class="step-indicator" id="stepIndicator">
-    <div class="step-dot active" id="step1dot">1</div>
-    <div class="step-line" id="line1"></div>
-    <div class="step-dot" id="step2dot">2</div>
-    <div class="step-line" id="line2"></div>
-    <div class="step-dot" id="step3dot">3</div>
-    <div class="step-line" id="line3"></div>
-    <div class="step-dot" id="step4dot">4</div>
-  </div>
-
-  <!-- STEP 1: INPUT -->
-  <div class="input-section">
-    <div class="section-title">Qual é o tema?</div>
-    <p class="section-desc">Descreva o assunto do vídeo. Quanto mais específico, melhor o conteúdo gerado.</p>
-    <textarea
-      id="themeInput"
-      placeholder="Ex: Por que coelho é melhor que frango pra academia..."
-      rows="3"
-    ></textarea>
-    <button class="btn generate-btn" id="generateBtn" onclick="generate()">
-      GERAR CONTEÚDO
-    </button>
-  </div>
-
-  <!-- LOADING -->
-  <div class="loading-state" id="loadingState">
-    <div class="spinner"></div>
-    <div class="loading-text">Gerando seu conteúdo<span class="loading-dots"></span></div>
-    <p style="font-size:0.75rem;color:var(--muted);margin-top:8px;">Claude está criando hooks, roteiro e prompts de imagem</p>
-  </div>
-
-  <!-- ERROR -->
-  <div class="error-box" id="errorBox"></div>
-
-  <!-- STEP 3: CARDS -->
-  <div class="cards-section" id="cardsSection">
-    <div class="cards-header">
-      <div class="section-title" style="margin:0;">Seu conteúdo</div>
-      <button class="btn btn-ghost" onclick="resetAll()">← Novo tema</button>
+    <div class="hero__ticker">
+      <div class="ticker__inner">
+        <span>MISSÃO 1414</span><span class="t-yellow">★</span><span>DEPUTADA FEDERAL</span><span class="t-yellow">★</span><span>SÃO PAULO</span><span class="t-yellow">★</span><span>QUÉCIA REIS</span><span class="t-yellow">★</span><span>CÂMARA 2026</span><span class="t-yellow">★</span><span>1414</span><span class="t-yellow">★</span>
+        <span>MISSÃO 1414</span><span class="t-yellow">★</span><span>DEPUTADA FEDERAL</span><span class="t-yellow">★</span><span>SÃO PAULO</span><span class="t-yellow">★</span><span>QUÉCIA REIS</span><span class="t-yellow">★</span><span>CÂMARA 2026</span><span class="t-yellow">★</span><span>1414</span><span class="t-yellow">★</span>
+        <span>MISSÃO 1414</span><span class="t-yellow">★</span><span>DEPUTADA FEDERAL</span><span class="t-yellow">★</span><span>SÃO PAULO</span><span class="t-yellow">★</span><span>QUÉCIA REIS</span><span class="t-yellow">★</span><span>CÂMARA 2026</span><span class="t-yellow">★</span><span>1414</span><span class="t-yellow">★</span>
+      </div>
     </div>
-    <div class="cards-grid" id="cardsGrid"></div>
-  </div>
+  </section>
 
-  <!-- STEP 4: CHECKLIST -->
-  <div class="checklist-section" id="checklistSection">
-    <div class="checklist-header">
-      <div class="checklist-title">Pipeline de Produção</div>
-      <div class="checklist-subtitle">Siga os passos para publicar seu vídeo</div>
-      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
-    </div>
-    <div class="checklist-body" id="checklistBody"></div>
-  </div>
+  <!-- SOBRE -->
+  <section class="manifesto" id="sobre">
+    <div class="container">
+      <p class="section-label">01 — QUEM É QUÉCIA REIS?</p>
+      <div class="sobre__grid">
+        <div class="sobre__area-title">
+          <h2 class="manifesto__headline">
+            [Título 1].<br /><em>[Título 2].</em><br />Pré-Candidata.
+          </h2>
+        </div>
+        <div class="sobre__area-foto">
+          <img src="assets/queciareisa-sobre.jpg" alt="Quécia Reis" class="sobre__foto" loading="lazy" />
+        </div>
+        <div class="sobre__area-texto">
+          <p class="sobre__p">[Parágrafo 1 da biografia — formação, trajetória, cargos anteriores, realizações.]</p>
+          <p class="sobre__p">[Parágrafo 2 da biografia — outros feitos relevantes, projetos, impacto na comunidade.]</p>
+          <p class="sobre__p">Agora a Missão é maior: <strong>ser Deputada Federal por São Paulo</strong> — <strong>Missão 1414</strong> — para fazer no país o que já provou que funciona.</p>
+        </div>
+      </div>
 
-  <!-- DONE BANNER -->
-  <div class="done-banner" id="doneBanner">
-    <div class="done-banner-text">🐇 Vídeo Pronto! Vai Viralizar.</div>
-    <div class="done-banner-sub">Agora é só postar e acompanhar os resultados.</div>
-  </div>
-
-  <!-- RESET -->
-  <div class="reset-section" id="resetSection">
-    <button class="btn" style="padding:14px 32px;font-size:0.85rem;letter-spacing:2px;" onclick="resetAll()">
-      GERAR NOVO VÍDEO
-    </button>
-  </div>
-
-</main>
-
-<footer>
-  <div class="footer-inner">
-    <div class="footer-title">Ferramentas para produção</div>
-    <div class="footer-links">
-      <a class="footer-link" href="https://elevenlabs.io" target="_blank">🎙️ ElevenLabs</a>
-      <a class="footer-link" href="https://leonardo.ai" target="_blank">🎨 Leonardo AI</a>
-      <a class="footer-link" href="https://www.capcut.com/pt-br" target="_blank">✂️ CapCut Web</a>
-      <a class="footer-link" href="https://console.anthropic.com" target="_blank">🔑 Anthropic Keys</a>
-    </div>
-  </div>
-</footer>
-
-<script>
-  const CARDS_CONFIG = [
-    { key: 'hook',             icon: '🎣', label: 'Hook',               dest: 'Falar nos primeiros 3s' },
-    { key: 'roteiro',          icon: '🎙️', label: 'Roteiro Completo',   dest: 'Colar no ElevenLabs' },
-    { key: 'cta',              icon: '📢', label: 'CTA',                dest: 'Final do roteiro' },
-    { key: 'legenda',          icon: '📝', label: 'Legenda do Post',    dest: 'Colar ao postar' },
-    { key: 'prompt_imagem',    icon: '🎨', label: 'Prompt Personagem',  dest: 'Leonardo AI' },
-    { key: 'prompt_thumbnail', icon: '🖼️', label: 'Prompt Thumbnail',   dest: 'Leonardo AI' },
-    { key: 'titulo_video',     icon: '🏷️', label: 'Título do Vídeo',    dest: 'Nome do arquivo/post' },
-  ];
-
-  const CHECKLIST_ITEMS = [
-    'Copiei o roteiro → ElevenLabs → gerei o áudio',
-    'Copiei o prompt do personagem → Leonardo AI → gerei as imagens',
-    'Copiei o prompt da thumbnail → Leonardo AI → gerei a thumbnail',
-    'Abri o CapCut Web → importei áudio + imagens',
-    'Adicionei legendas automáticas no CapCut',
-    'Exportei o vídeo',
-    'Postei com a legenda gerada',
-  ];
-
-  // --- Init ---
-  function init() {
-    const saved = localStorage.getItem('rabbit_api_key');
-    if (saved) {
-      document.getElementById('apiKeyInput').value = saved;
-      updateApiDot(true);
-    }
-  }
-
-  function saveApiKey() {
-    const val = document.getElementById('apiKeyInput').value.trim();
-    if (!val) return;
-    localStorage.setItem('rabbit_api_key', val);
-    updateApiDot(true);
-    document.getElementById('apiDetails').removeAttribute('open');
-    showToast('Chave salva!');
-  }
-
-  function updateApiDot(active) {
-    const dot = document.getElementById('apiDot');
-    dot.classList.toggle('active', active);
-  }
-
-  function showToast(msg) {
-    const t = document.createElement('div');
-    t.textContent = msg;
-    Object.assign(t.style, {
-      position: 'fixed', bottom: '24px', left: '50%', transform: 'translateX(-50%)',
-      background: '#222', color: '#fff', padding: '10px 20px', borderRadius: '8px',
-      fontSize: '0.82rem', zIndex: '9999', letterSpacing: '0.5px',
-      border: '1px solid #333', opacity: '1', transition: 'opacity 0.4s'
-    });
-    document.body.appendChild(t);
-    setTimeout(() => { t.style.opacity = '0'; }, 1600);
-    setTimeout(() => t.remove(), 2100);
-  }
-
-  // --- Steps ---
-  function setStep(n) {
-    for (let i = 1; i <= 4; i++) {
-      const dot = document.getElementById(`step${i}dot`);
-      dot.className = 'step-dot' + (i < n ? ' done' : i === n ? ' active' : '');
-      if (i < 4) {
-        const line = document.getElementById(`line${i}`);
-        line.className = 'step-line' + (i < n ? ' done' : '');
-      }
-    }
-  }
-
-  // --- Generate ---
-  async function generate() {
-    const apiKey = localStorage.getItem('rabbit_api_key') || document.getElementById('apiKeyInput').value.trim();
-    const theme = document.getElementById('themeInput').value.trim();
-
-    if (!apiKey) {
-      showError('Cole sua API key do Claude antes de gerar. Clique em "API Key do Claude" no topo.');
-      document.getElementById('apiDetails').setAttribute('open', '');
-      return;
-    }
-    if (!theme) {
-      document.getElementById('themeInput').focus();
-      showError('Escreva o tema do vídeo antes de gerar.');
-      return;
-    }
-
-    hideError();
-    setLoading(true);
-    setStep(2);
-
-    const systemPrompt = `Você é um estrategista de conteúdo viral especializado em Gen Z brasileiro e mercado fitness.
-Você cria conteúdo para a marca Rabbit — snack proteico de coelho, posicionado como proteína magra, acessível e fitness.
-Tom: direto, sem frescura, com personalidade. Não corporativo. Gen Z autêntico.
-Sempre responda SOMENTE em JSON válido, sem markdown, sem explicações fora do JSON.`;
-
-    const userPrompt = `Tema do vídeo: ${theme}
-
-Gere um pacote completo de conteúdo viral para TikTok/Reels sobre esse tema para a marca Rabbit.
-
-Responda SOMENTE com este JSON:
-{
-  "hook": "primeira frase do vídeo, máximo 8 segundos de fala, tem que parar o scroll",
-  "roteiro": "roteiro completo de 30-45 segundos em linguagem falada, coloquial, Gen Z brasileiro. Sem vírgulas artificiais. Como alguém falaria mesmo.",
-  "cta": "call to action final, máximo 5 segundos",
-  "legenda": "legenda para o post com emojis e hashtags relevantes fitness e Gen Z brasil",
-  "prompt_imagem": "prompt em inglês para gerar no Leonardo AI o personagem apresentador do vídeo. Estilo: personagem 3D animado, não humano realista, vibe fitness moderna. Descreva pose, expressão, ambiente, iluminação.",
-  "prompt_thumbnail": "prompt em inglês para gerar thumbnail chamativa no Leonardo AI para esse vídeo específico",
-  "titulo_video": "título curto e impactante para o vídeo"
-}`;
-
-    try {
-      const resp = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': apiKey,
-          'anthropic-version': '2023-06-01',
-          'anthropic-dangerous-direct-browser-access': 'true',
-        },
-        body: JSON.stringify({
-          model: 'claude-sonnet-4-20250514',
-          max_tokens: 1000,
-          system: systemPrompt,
-          messages: [{ role: 'user', content: userPrompt }]
-        })
-      });
-
-      if (!resp.ok) {
-        const errData = await resp.json().catch(() => ({}));
-        const msg = errData?.error?.message || `Erro HTTP ${resp.status}`;
-        throw new Error(msg);
-      }
-
-      const data = await resp.json();
-      const raw = data?.content?.[0]?.text || '';
-
-      let parsed;
-      try {
-        const cleaned = raw.replace(/```json\s*/gi, '').replace(/```\s*/gi, '').trim();
-        parsed = JSON.parse(cleaned);
-      } catch {
-        throw new Error('Resposta inválida da API. Tente novamente.');
-      }
-
-      setLoading(false);
-      renderCards(parsed);
-      renderChecklist();
-      setStep(3);
-
-    } catch (err) {
-      setLoading(false);
-      setStep(1);
-      showError('Erro ao gerar conteúdo: ' + err.message);
-    }
-  }
-
-  function setLoading(on) {
-    document.getElementById('loadingState').classList.toggle('visible', on);
-    document.getElementById('generateBtn').disabled = on;
-  }
-
-  function showError(msg) {
-    const box = document.getElementById('errorBox');
-    box.textContent = msg;
-    box.classList.add('visible');
-  }
-
-  function hideError() {
-    document.getElementById('errorBox').classList.remove('visible');
-  }
-
-  // --- Cards ---
-  function renderCards(data) {
-    const grid = document.getElementById('cardsGrid');
-    grid.innerHTML = '';
-
-    CARDS_CONFIG.forEach(({ key, icon, label, dest }) => {
-      const val = data[key];
-      if (!val) return;
-
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.innerHTML = `
-        <div class="card-header">
-          <div class="card-title">
-            <span class="card-icon">${icon}</span>
-            ${label}
+      <!-- CARROSSEL TRAJETÓRIA -->
+      <div class="carrossel" id="carrossel-trajetoria">
+        <div class="carrossel__track" id="carrossel-trajetoria-track">
+          <div class="carrossel__slide">
+            <span class="carrossel__ano">[ANO]</span>
+            <h3>[Marco 1 — Título]</h3>
+            <p>[Descrição do primeiro marco da trajetória de Quécia Reis.]</p>
           </div>
-          <span class="card-dest">${dest}</span>
+          <div class="carrossel__slide">
+            <span class="carrossel__ano">[ANO]</span>
+            <h3>[Marco 2 — Título]</h3>
+            <p>[Descrição do segundo marco da trajetória.]</p>
+          </div>
+          <div class="carrossel__slide">
+            <span class="carrossel__ano">[ANO]</span>
+            <h3>[Marco 3 — Título]</h3>
+            <p>[Descrição do terceiro marco da trajetória.]</p>
+          </div>
+          <div class="carrossel__slide">
+            <span class="carrossel__ano">2026</span>
+            <h3>Missão 1414</h3>
+            <p>Nova missão: <strong>Deputada Federal por São Paulo</strong>. Número <strong>1414</strong> — a candidatura que representa São Paulo.</p>
+          </div>
         </div>
-        <div class="card-body">${escapeHtml(val)}</div>
-        <div class="card-footer">
-          <button class="copy-btn" data-val="${escapeAttr(val)}" onclick="copyCard(this)">
-            <span>📋</span> Copiar
+        <div class="carrossel__nav">
+          <button class="carrossel__btn" id="carrossel-trajetoria-prev">←</button>
+          <div class="carrossel__dots" id="carrossel-trajetoria-dots"></div>
+          <button class="carrossel__btn" id="carrossel-trajetoria-next">→</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- A DUPLA -->
+  <section class="dobradinha" id="dupla">
+    <div class="container">
+      <p class="section-label">02 — A DUPLA</p>
+      <div class="dobradinha__inner">
+        <div class="dobradinha__text">
+          <h2>[Parceiro] + Quécia<br /><span class="text-yellow">dupla oficial</span><br />de 2026.</h2>
+          <p>[Descrição da parceria e da história em comum entre os dois candidatos — parágrafo 1.]</p>
+          <p>[Descrição de como a dupla se complementa e o que pretendem fazer juntos — parágrafo 2.]</p>
+        </div>
+        <div class="dobradinha__foto-wrap">
+          <img src="assets/queciareisa-dupla.jpg" alt="A Dupla Oficial" class="dobradinha__foto" loading="lazy" />
+          <div class="dobradinha__foto-badge">Dupla Oficial<br /><strong>de 2026 🚀</strong></div>
+        </div>
+      </div>
+      <div class="dobradinha__tags">
+        <span>[Frase de impacto sobre a parceria e o compromisso conjunto.]</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- REALIZAÇÕES -->
+  <section class="realizacoes" id="realizacoes">
+    <div class="container">
+      <p class="section-label">03 — REALIZAÇÕES</p>
+      <div class="realizacoes__grid">
+        <div class="realizacoes__area-title">
+          <h2>Decisão de<br /><span class="text-yellow">trabalhar</span><br />de verdade.</h2>
+          <p class="realizacoes__sub">[Frase de impacto sobre as realizações — o que diferencia Quécia de outros candidatos.]</p>
+        </div>
+        <div class="realizacoes__area-foto">
+          <img src="assets/queciareisa-realizacoes.jpg" alt="Quécia Reis em ação" class="realizacoes__foto" loading="lazy" />
+        </div>
+      </div>
+
+      <div class="realizacoes__roles">
+
+        <div class="realizacoes__role">
+          <div class="realizacoes__role-header">
+            <svg class="realizacoes__role-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 44" fill="currentColor" aria-hidden="true">
+              <path d="M12 20 Q24 4 36 20 Z"/>
+              <rect x="4" y="20" width="9" height="18"/>
+              <rect x="35" y="20" width="9" height="18"/>
+              <rect x="0" y="36" width="48" height="5" rx="1"/>
+            </svg>
+            <div>
+              <h3 class="realizacoes__role-title">[Cargo 1]</h3>
+              <span class="realizacoes__role-period">[Instituição / Local] · [Período]</span>
+            </div>
+          </div>
+          <ul class="realizacoes__role-list">
+            <li>[Realização 1 neste cargo — com <strong>números e resultados concretos</strong>.]</li>
+            <li>[Realização 2 neste cargo — com <strong>números e resultados concretos</strong>.]</li>
+            <li>[Realização 3 neste cargo — com <strong>números e resultados concretos</strong>.]</li>
+          </ul>
+        </div>
+
+        <div class="realizacoes__role">
+          <div class="realizacoes__role-header">
+            <svg class="realizacoes__role-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 44" fill="currentColor" aria-hidden="true">
+              <rect x="22" y="2" width="2.5" height="12"/>
+              <path d="M24.5 2 L42 6.5 L24.5 11 Z"/>
+              <rect x="4" y="14" width="40" height="22"/>
+              <rect x="0" y="34" width="48" height="5" rx="1"/>
+            </svg>
+            <div>
+              <h3 class="realizacoes__role-title">[Cargo 2]</h3>
+              <span class="realizacoes__role-period">[Instituição / Local] · [Período]</span>
+            </div>
+          </div>
+          <ul class="realizacoes__role-list">
+            <li>[Realização 1 neste cargo — com <strong>números e resultados concretos</strong>.]</li>
+            <li>[Realização 2 neste cargo — com <strong>números e resultados concretos</strong>.]</li>
+            <li>[Realização 3 neste cargo — com <strong>números e resultados concretos</strong>.]</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- PROPOSTAS -->
+  <section class="propostas" id="propostas">
+    <div class="container">
+      <div class="propostas__intro">
+        <div class="propostas__intro-text">
+          <p class="section-label">04 — PROPOSTAS</p>
+          <h2>Missão <span class="text-yellow">1414.</span></h2>
+          <p class="propostas__sub">[Descrição das áreas prioritárias de atuação — o que Quécia Reis vai defender na Câmara Federal e por quê essas pautas importam para São Paulo.]</p>
+        </div>
+        <div class="propostas__video-wrap">
+          <img src="assets/queciareisa-propostas.jpg" alt="Quécia Reis em ação" class="propostas__video" loading="lazy" />
+          <div class="propostas__video-badge">Quécia Reis<br /><strong>em ação</strong></div>
+        </div>
+      </div>
+
+      <div class="accordion">
+
+        <div class="accordion__item">
+          <button class="accordion__header">
+            <span class="acc__number">01</span>
+            <span class="acc__tag">[Tema]</span>
+            <span class="acc__title">[Proposta 1 — Título da proposta]</span>
+            <span class="acc__icon">+</span>
           </button>
+          <div class="accordion__body">
+            <p>[Descrição detalhada da proposta 1 — problema que resolve, como será implementada e o impacto esperado.]</p>
+          </div>
         </div>
-      `;
-      grid.appendChild(card);
-    });
 
-    document.getElementById('cardsSection').classList.add('visible');
-  }
+        <div class="accordion__item">
+          <button class="accordion__header">
+            <span class="acc__number">02</span>
+            <span class="acc__tag">[Tema]</span>
+            <span class="acc__title">[Proposta 2 — Título da proposta]</span>
+            <span class="acc__icon">+</span>
+          </button>
+          <div class="accordion__body">
+            <p>[Descrição detalhada da proposta 2 — problema que resolve, como será implementada e o impacto esperado.]</p>
+          </div>
+        </div>
 
-  function copyCard(btn) {
-    const val = btn.getAttribute('data-val');
-    navigator.clipboard.writeText(val).then(() => {
-      btn.classList.add('copied');
-      btn.innerHTML = '<span>✓</span> Copiado!';
-      setTimeout(() => {
-        btn.classList.remove('copied');
-        btn.innerHTML = '<span>📋</span> Copiar';
-      }, 2000);
-    }).catch(() => {
-      const ta = document.createElement('textarea');
-      ta.value = val;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
-      btn.classList.add('copied');
-      btn.innerHTML = '<span>✓</span> Copiado!';
-      setTimeout(() => {
-        btn.classList.remove('copied');
-        btn.innerHTML = '<span>📋</span> Copiar';
-      }, 2000);
-    });
-  }
+        <div class="accordion__item">
+          <button class="accordion__header">
+            <span class="acc__number">03</span>
+            <span class="acc__tag">[Tema]</span>
+            <span class="acc__title">[Proposta 3 — Título da proposta]</span>
+            <span class="acc__icon">+</span>
+          </button>
+          <div class="accordion__body">
+            <p>[Descrição detalhada da proposta 3 — problema que resolve, como será implementada e o impacto esperado.]</p>
+          </div>
+        </div>
 
-  // --- Checklist ---
-  function renderChecklist() {
-    const body = document.getElementById('checklistBody');
-    body.innerHTML = '';
+        <div class="accordion__item">
+          <button class="accordion__header">
+            <span class="acc__number">04</span>
+            <span class="acc__tag">[Tema]</span>
+            <span class="acc__title">[Proposta 4 — Título da proposta]</span>
+            <span class="acc__icon">+</span>
+          </button>
+          <div class="accordion__body">
+            <p>[Descrição detalhada da proposta 4 — problema que resolve, como será implementada e o impacto esperado.]</p>
+          </div>
+        </div>
 
-    CHECKLIST_ITEMS.forEach((text, i) => {
-      const item = document.createElement('label');
-      item.className = 'checklist-item';
-      item.innerHTML = `
-        <input type="checkbox" onchange="updateChecklist()">
-        <span class="step-num">${String(i + 1).padStart(2, '0')}</span>
-        <span class="checklist-item-text">${text}</span>
-      `;
-      item.querySelector('input').addEventListener('change', function() {
-        item.classList.toggle('checked', this.checked);
-      });
-      body.appendChild(item);
-    });
+        <div class="accordion__item">
+          <button class="accordion__header">
+            <span class="acc__number">05</span>
+            <span class="acc__tag">[Tema]</span>
+            <span class="acc__title">[Proposta 5 — Título da proposta]</span>
+            <span class="acc__icon">+</span>
+          </button>
+          <div class="accordion__body">
+            <p>[Descrição detalhada da proposta 5 — problema que resolve, como será implementada e o impacto esperado.]</p>
+          </div>
+        </div>
 
-    document.getElementById('checklistSection').classList.add('visible');
-    document.getElementById('resetSection').classList.add('visible');
-    updateChecklist();
-    setStep(4);
-  }
+      </div>
+    </div>
+  </section>
 
-  function updateChecklist() {
-    const items = document.querySelectorAll('#checklistBody .checklist-item input[type="checkbox"]');
-    const total = items.length;
-    const checked = Array.from(items).filter(i => i.checked).length;
-    const pct = total ? (checked / total) * 100 : 0;
-    document.getElementById('progressFill').style.width = pct + '%';
+  <!-- CTA -->
+  <section class="cta-section">
+    <div class="container">
+      <h2>Missão<br />1414.<br /><span class="text-yellow">Sem medo.</span></h2>
+      <p>Quer ajudar? Voluntariado, doações, redes digitais e ações de rua — nos ajude a fazer uma pré-campanha histórica.</p>
+      <a href="https://wa.me/55[número]?text=Oi!%20Vim%20pelo%20site%20da%20Quécia%20Reis%2C%20quero%20saber%20mais" class="btn btn--yellow btn--lg" target="_blank" rel="noopener">
+        💬 Falar no WhatsApp
+      </a>
+    </div>
+  </section>
 
-    const done = checked === total && total > 0;
-    document.getElementById('doneBanner').classList.toggle('visible', done);
-    if (done) {
-      document.getElementById('doneBanner').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-  }
+  <!-- DOAÇÕES -->
+  <section class="doacoes" id="doacoes">
+    <div class="container">
+      <p class="section-label">05 — DOAÇÕES</p>
+      <div class="doacoes__inner">
+        <div class="doacoes__text">
+          <h2>Financie essa <br /><span class="text-yellow">Missão.</span></h2>
+          <p>[Texto sobre a importância das doações para a campanha. Por que cada real importa, o que financia e como a campanha depende do apoio popular.]</p>
+          <ul class="doacoes__motivos">
+            <li><span class="motivo__icon">✓</span> 100% transparente e prestação de contas pública</li>
+            <li><span class="motivo__icon">✓</span> Plataforma oficial e segura</li>
+            <li><span class="motivo__icon">✓</span> Qualquer valor faz diferença</li>
+            <li><span class="motivo__icon">✓</span> Doação dentro dos limites da legislação eleitoral</li>
+          </ul>
+          <a href="https://queroapoiar.com.br/[candidata]" target="_blank" rel="noopener" class="btn btn--yellow btn--lg doacoes__btn">
+            Quero Doar Agora ↗
+          </a>
+          <p class="doacoes__disclaimer">Ao clicar você será redirecionado para a plataforma oficial <strong>Quero Apoiar</strong>, homologada pela Justiça Eleitoral.</p>
+        </div>
+        <div class="doacoes__card">
+          <div class="doacoes__card-badge">Seguro</div>
+          <span class="doacoes__card-label">Plataforma oficial</span>
+          <div style="background:var(--bg-3);height:60px;display:flex;align-items:center;justify-content:center;border-radius:4px;margin-bottom:12px;">
+            <span style="color:var(--yellow);font-weight:900;font-size:15px;letter-spacing:0.05em;">QUERO APOIAR</span>
+          </div>
+          <div class="doacoes__card-url">queroapoiar<span class="doacoes__card-url--muted">.com.br</span><span class="doacoes__card-url--sep">/</span>[candidata]</div>
+          <div class="doacoes__valores">
+            <span class="valor" data-valor="50">R$ 50</span>
+            <span class="valor" data-valor="100">R$ 100</span>
+            <span class="valor" data-valor="300">R$ 300</span>
+            <span class="valor" data-valor="1000">R$ 1000</span>
+            <span class="valor valor--outro" data-valor="outro">QUERO DOAR OUTRO VALOR</span>
+          </div>
+          <a href="https://queroapoiar.com.br/[candidata]" target="_blank" rel="noopener" class="btn btn--yellow" style="width:100%;justify-content:center;margin-top:8px;">
+            Acessar plataforma ↗
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
 
-  // --- Reset ---
-  function resetAll() {
-    document.getElementById('themeInput').value = '';
-    document.getElementById('cardsSection').classList.remove('visible');
-    document.getElementById('checklistSection').classList.remove('visible');
-    document.getElementById('doneBanner').classList.remove('visible');
-    document.getElementById('resetSection').classList.remove('visible');
-    document.getElementById('cardsGrid').innerHTML = '';
-    document.getElementById('checklistBody').innerHTML = '';
-    hideError();
-    setStep(1);
-    document.getElementById('themeInput').focus();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
+  <!-- PARTICIPAR -->
+  <section class="participar" id="participar">
+    <div class="container">
+      <p class="section-label">06 — PARTICIPAR</p>
+      <h2>Faça parte<br /><span class="text-yellow">você também.</span></h2>
+      <p class="participar__sub">Sua voz e seu apoio são fundamentais para levarmos essa agenda à Câmara Federal.</p>
 
-  // --- Utils ---
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
+      <div class="part-list">
+        <div class="part-item open" id="part-material">
+          <button class="part-item__header" data-target="part-material">
+            <div class="part-item__left">
+              <span class="part-item__icon">📦</span>
+              <div>
+                <span class="part-item__title">Receba o Material</span>
+                <span class="part-item__desc">Receba materiais em casa</span>
+              </div>
+            </div>
+            <span class="part-item__arrow">+</span>
+          </button>
+          <div class="part-item__body">
+            <form class="form" novalidate data-form="material">
+              <div class="form__group">
+                <label>Nome</label>
+                <input type="text" name="nome" placeholder="Seu nome completo" required />
+                <span class="form__erro"></span>
+              </div>
+              <div class="form__row">
+                <div class="form__group">
+                  <label>CEP</label>
+                  <div class="cep-wrap">
+                    <input type="text" id="cep" name="cep" placeholder="00000-000" maxlength="9" autocomplete="postal-code" />
+                    <span class="cep-spinner" id="cep-spinner"></span>
+                  </div>
+                </div>
+                <div class="form__group">
+                  <label>Número de Telefone</label>
+                  <input type="tel" name="telefone" placeholder="(00) 00000-0000" />
+                  <span class="form__erro"></span>
+                </div>
+              </div>
+              <div id="material-apos-cep" class="apos-cep">
+                <div class="form__group">
+                  <label>Rua</label>
+                  <input type="text" id="end-rua" name="rua" placeholder="Preenchido pelo CEP" />
+                </div>
+                <div class="form__row">
+                  <div class="form__group">
+                    <label>Número</label>
+                    <input type="text" id="end-numero" name="numero" placeholder="Nº" />
+                    <span class="form__erro"></span>
+                  </div>
+                  <div class="form__group">
+                    <label>Complemento</label>
+                    <input type="text" name="complemento" placeholder="Apto, Bloco, Casa..." />
+                  </div>
+                </div>
+                <div class="form__group">
+                  <label>Bairro</label>
+                  <input type="text" id="end-bairro" name="bairro" placeholder="Preenchido pelo CEP" />
+                </div>
+                <div class="form__row">
+                  <div class="form__group">
+                    <label>Cidade</label>
+                    <input type="text" id="end-cidade" name="cidade" placeholder="Preenchido pelo CEP" />
+                  </div>
+                  <div class="form__group">
+                    <label>Estado</label>
+                    <input type="text" id="end-uf" name="uf" placeholder="UF" maxlength="2" />
+                  </div>
+                </div>
+                <label class="lgpd">
+                  <input type="checkbox" name="lgpd" required />
+                  <span>Aceito os <a href="#">termos de privacidade</a> e autorizo o contato para fins informativos sobre a campanha (LGPD).</span>
+                </label>
+                <span class="form__erro" data-lgpd="material"></span>
+                <button type="submit" class="btn btn--yellow btn--lg">Quero Receber ↗</button>
+              </div>
+              <p class="form__msg"></p>
+            </form>
+          </div>
+        </div>
 
-  function escapeAttr(str) {
-    return String(str).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
+        <div class="part-item" id="part-voluntario">
+          <button class="part-item__header" data-target="part-voluntario">
+            <div class="part-item__left">
+              <span class="part-item__icon">👥</span>
+              <div>
+                <span class="part-item__title">Seja Voluntário</span>
+                <span class="part-item__desc">Participe ativamente da campanha</span>
+              </div>
+            </div>
+            <span class="part-item__arrow">+</span>
+          </button>
+          <div class="part-item__body">
+            <form class="form" novalidate data-form="voluntario">
+              <div class="form__group">
+                <label>Nome Completo</label>
+                <input type="text" name="nome" placeholder="Seu nome" required />
+                <span class="form__erro"></span>
+              </div>
+              <div class="form__row">
+                <div class="form__group">
+                  <label>E-mail</label>
+                  <input type="email" name="email" placeholder="seu@email.com" required />
+                  <span class="form__erro"></span>
+                </div>
+                <div class="form__group">
+                  <label>WhatsApp</label>
+                  <input type="tel" name="whatsapp" placeholder="(00) 00000-0000" />
+                  <span class="form__erro"></span>
+                </div>
+              </div>
+              <div class="form__group">
+                <label class="form__label--block">Como você pode ajudar?</label>
+                <div class="form__checkboxes">
+                  <label class="form__check"><input type="checkbox" name="ajuda" value="Militância de Rua" /> Militância de Rua</label>
+                  <label class="form__check"><input type="checkbox" name="ajuda" value="Sugestão de Pautas" /> Sugestão de Pautas</label>
+                  <label class="form__check"><input type="checkbox" name="ajuda" value="Escrita de Roteiros" /> Escrita de Roteiros</label>
+                  <label class="form__check"><input type="checkbox" name="ajuda" value="Edição de Vídeo" /> Edição de Vídeo</label>
+                  <label class="form__check"><input type="checkbox" name="ajuda" value="Militância Virtual" /> Militância Virtual</label>
+                  <label class="form__check"><input type="checkbox" name="ajuda" value="Programação" /> Programação</label>
+                  <label class="form__check"><input type="checkbox" name="ajuda" value="Outros" /> Outros</label>
+                </div>
+                <span class="form__erro" data-ajuda="voluntario"></span>
+              </div>
+              <label class="lgpd">
+                <input type="checkbox" name="lgpd" required />
+                <span>Aceito os <a href="#">termos de privacidade</a> e autorizo o contato para fins informativos sobre a campanha (LGPD).</span>
+              </label>
+              <span class="form__erro" data-lgpd="voluntario"></span>
+              <button type="submit" class="btn btn--yellow btn--lg">Quero Ajudar ↗</button>
+              <p class="form__msg"></p>
+            </form>
+          </div>
+        </div>
+      </div>
 
-  // Allow Enter in textarea with Ctrl/Cmd+Enter to submit
-  document.getElementById('themeInput').addEventListener('keydown', function(e) {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') generate();
-  });
+      <div class="social-section">
+        <h3 class="social-title">Me acompanhe na <span class="text-yellow">Missão</span></h3>
+        <div class="social-links">
+          <a href="#" target="_blank" rel="noopener" class="social-link social-link--instagram">
+            <i class="fa-brands fa-instagram social-link__icon"></i>
+            <div>
+              <span class="social-link__label">Instagram</span>
+              <span class="social-link__handle">@[usuário]</span>
+            </div>
+          </a>
+          <a href="#" target="_blank" rel="noopener" class="social-link social-link--tiktok">
+            <i class="fa-brands fa-tiktok social-link__icon"></i>
+            <div>
+              <span class="social-link__label">TikTok</span>
+              <span class="social-link__handle">@[usuário]</span>
+            </div>
+          </a>
+          <a href="#" target="_blank" rel="noopener" class="social-link social-link--x">
+            <i class="fa-brands fa-x-twitter social-link__icon"></i>
+            <div>
+              <span class="social-link__label">X (Twitter)</span>
+              <span class="social-link__handle">@[usuário]</span>
+            </div>
+          </a>
+          <a href="#" target="_blank" rel="noopener" class="social-link social-link--youtube">
+            <i class="fa-brands fa-youtube social-link__icon"></i>
+            <div>
+              <span class="social-link__label">YouTube</span>
+              <span class="social-link__handle">@[usuário]</span>
+            </div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
 
-  init();
-</script>
+  <!-- GALERIA -->
+  <section class="galeria" id="galeria">
+    <div class="container">
+      <p class="section-label">07 — GALERIA</p>
+      <h2><span class="text-yellow">Quécia Reis</span><br />em imagens.</h2>
+      <div class="galeria__grid" id="galeria-grid">
+        <p class="galeria__loading">Carregando galeria...</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- LIGHTBOX GALERIA -->
+  <div class="galeria-lightbox" id="galeria-lightbox" role="dialog" aria-modal="true" aria-label="Visualizador de fotos">
+    <button class="galeria-lightbox__close" id="galeria-lb-close" aria-label="Fechar">✕</button>
+    <button class="galeria-lightbox__prev"  id="galeria-lb-prev"  aria-label="Foto anterior">←</button>
+    <button class="galeria-lightbox__next"  id="galeria-lb-next"  aria-label="Próxima foto">→</button>
+    <div class="galeria-lightbox__content">
+      <img src="" alt="" class="galeria-lightbox__img" id="galeria-lb-img" />
+      <p class="galeria-lightbox__caption" id="galeria-lb-caption"></p>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container footer__inner">
+      <a href="#hero" class="nav__logo nav__logo--text">QUÉCIA REIS</a>
+      <nav class="footer__links">
+        <a href="#sobre">Sobre</a>
+        <a href="#dupla">Dupla</a>
+        <a href="#realizacoes">Realizações</a>
+        <a href="#propostas">Propostas</a>
+        <a href="#doacoes">Doações</a>
+        <a href="#participar">Participar</a>
+        <a href="#">Privacidade</a>
+      </nav>
+      <div class="footer__info">
+        <p>© 2026 · Quécia Reis</p>
+        <p>Todos os direitos reservados.</p>
+        <p><a href="#" style="color:var(--yellow);text-decoration:none;">Missão 1414</a></p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL MANIFESTO -->
+  <div class="manifesto-overlay" id="manifesto-overlay">
+    <div class="manifesto-modal">
+      <button class="popup__close" id="manifesto-close" aria-label="Fechar">✕</button>
+      <p class="popup__label">Acesso antecipado</p>
+      <h3 class="popup__title">O <span>Manifesto</span> está pronto.<br><span>Você vai ler primeiro.</span></h3>
+      <p class="manifesto-modal__desc">Quécia Reis colocou no papel tudo o que acredita sobre o Brasil, a política e o futuro que precisamos construir juntos. Antes de se tornar público, ele pode chegar primeiro para você. Cadastre-se para receber em primeira mão.</p>
+      <form class="manifesto-form" id="manifesto-form" novalidate>
+        <div class="manifesto-campo">
+          <input type="text"  id="manifesto-nome"     name="nome"     placeholder="Seu nome completo" required>
+          <span class="manifesto-campo__erro"></span>
+        </div>
+        <div class="manifesto-campo">
+          <input type="email" id="manifesto-email"    name="email"    placeholder="Seu e-mail" required>
+          <span class="manifesto-campo__erro"></span>
+        </div>
+        <div class="manifesto-campo">
+          <input type="tel"   id="manifesto-whatsapp" name="whatsapp" placeholder="WhatsApp (com DDD)" required>
+          <span class="manifesto-campo__erro"></span>
+        </div>
+        <div class="manifesto-campo">
+          <div class="cep-wrap">
+            <input type="text" id="mn-cep" name="cep" placeholder="CEP (00000-000)" maxlength="9" autocomplete="postal-code" required>
+            <span class="cep-spinner" id="mn-cep-spinner"></span>
+          </div>
+          <span class="manifesto-campo__erro"></span>
+        </div>
+        <div id="mn-apos-cep-fields" class="mn-apos-cep">
+          <div class="manifesto-campo">
+            <input type="text" id="mn-rua" name="rua" placeholder="Rua (preenchida pelo CEP)">
+            <span class="manifesto-campo__erro"></span>
+          </div>
+          <div class="manifesto-row">
+            <div class="manifesto-campo">
+              <input type="text" id="mn-numero" name="numero" placeholder="Número" required>
+              <span class="manifesto-campo__erro"></span>
+            </div>
+            <div class="manifesto-campo">
+              <input type="text" id="mn-complemento" name="complemento" placeholder="Complemento">
+              <span class="manifesto-campo__erro"></span>
+            </div>
+          </div>
+          <div class="manifesto-campo">
+            <input type="text" id="mn-bairro" name="bairro" placeholder="Bairro (preenchido pelo CEP)">
+            <span class="manifesto-campo__erro"></span>
+          </div>
+          <div class="manifesto-row">
+            <div class="manifesto-campo">
+              <input type="text" id="mn-cidade" name="cidade" placeholder="Cidade">
+              <span class="manifesto-campo__erro"></span>
+            </div>
+            <div class="manifesto-campo">
+              <input type="text" id="mn-uf" name="uf" placeholder="UF" maxlength="2">
+              <span class="manifesto-campo__erro"></span>
+            </div>
+          </div>
+          <button type="submit" class="btn btn--yellow" style="width:100%;justify-content:center;margin-top:4px;">Quero acesso antecipado</button>
+          <p class="manifesto-form__msg" id="manifesto-msg"></p>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/nav.js"></script>
+  <script src="js/accordion.js"></script>
+  <script src="js/participar.js"></script>
+  <script src="js/modal-coordinator.js"></script>
+  <script src="js/popup.js"></script>
+  <script src="js/cep.js"></script>
+  <script src="js/forms-config.js"></script>
+  <script src="js/forms.js"></script>
+  <script src="js/manifesto.js"></script>
+  <script src="js/doacoes.js"></script>
+  <script src="js/animations.js"></script>
+  <script src="js/carrossel.js"></script>
+  <script src="js/gallery-config.js"></script>
+  <script src="js/galeria.js"></script>
 </body>
 </html>
